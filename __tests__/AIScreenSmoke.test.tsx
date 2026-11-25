@@ -31,7 +31,6 @@ jest.mock('react-native-tts', () => ({
   },
 }));
 
-/* eslint-disable import/first */
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';

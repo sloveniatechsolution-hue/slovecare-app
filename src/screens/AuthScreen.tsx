@@ -92,6 +92,7 @@ export default function AuthScreen({ navigation }: Props): React.JSX.Element {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   /* ------------------------- entrance animation ------------------------- */
   /* Hero (logo + heading) pehle, form card thoda delay se — soft rise-in. */
@@ -117,6 +118,7 @@ export default function AuthScreen({ navigation }: Props): React.JSX.Element {
   const resetErrors = () => {
     setErrors({});
     setFormError(null);
+    setSuccessMessage(null);
   };
 
   const validate = (): boolean => {
@@ -169,13 +171,17 @@ export default function AuthScreen({ navigation }: Props): React.JSX.Element {
         const user = await login(identifier.trim(), password);
         navigateAfterAuth(user);
       } else {
-        const user = await register({
+        await register({
           name: name.trim(),
           email: email.trim() || undefined,
           phone: phone.trim() || undefined,
           password: regPassword,
         });
-        navigateAfterAuth(user);
+        setIdentifier(email.trim() || phone.trim());
+        setPassword('');
+        setSuccessMessage('Account created. Sign in with your registered credentials.');
+        setMode('login');
+        setLoginView('password');
       }
     } catch (error) {
       setFormError((error as Error).message || 'Unable to continue. Please try again.');
@@ -476,6 +482,13 @@ export default function AuthScreen({ navigation }: Props): React.JSX.Element {
                 </View>
               ) : null}
 
+              {successMessage ? (
+                <View style={styles.successMessage}>
+                  <Icon name="check-circle" size={15} color={colors.success} />
+                  <Text style={styles.successMessageText}>{successMessage}</Text>
+                </View>
+              ) : null}
+
               {isPhoneView ? (
                 <AppButton
                   label={otpSent ? 'Verify & Sign In' : 'Send OTP'}
@@ -618,6 +631,16 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   formErrorText: { ...typography.caption, color: colors.danger, flex: 1, fontSize: 12 },
+  successMessage: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.successLight,
+  },
+  successMessageText: { ...typography.caption, color: colors.success, flex: 1, fontSize: 12 },
   altLink: { alignSelf: 'center', marginTop: spacing.md, padding: spacing.xs },
   altLinkText: { ...typography.smallMedium, color: colors.blue, fontSize: 13 },
 

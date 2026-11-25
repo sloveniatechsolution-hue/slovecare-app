@@ -203,9 +203,8 @@ function TabBar({ state, navigation }: BottomTabBarProps): React.JSX.Element {
             const onPress = () => {
               const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
               if (!focused && !event.defaultPrevented) {
-                // Keep the nested screen state intact while switching tabs. Using
-                // the route key here makes this work consistently from every tab.
-                navigation.navigate({ name: route.name, params: route.params, merge: true } as never);
+                // Keep the nested screen state intact while switching tabs.
+                navigation.navigate(route.name, route.params);
               }
             };
 

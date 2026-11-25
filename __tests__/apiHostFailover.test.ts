@@ -42,8 +42,10 @@ const mockFetch = jest.fn(async (url: string) => {
 // @ts-expect-error — global fetch ko test ke liye mock kar rahe hain
 global.fetch = mockFetch;
 
-const HOST_PRIMARY = 'https://slovecarebackend.slovecare.in';
-const HOST_FALLBACK = 'https://api.slovecare.in';
+import { API_HOSTS } from '../src/api/api';
+
+const HOST_PRIMARY = API_HOSTS[0];
+const HOST_FALLBACK = API_HOSTS[1];
 
 /** Ek real (non-seeded) vendor — demo filter ise nahi hatata. */
 const VENDOR = { id: 'ven-doct-261275', name: 'Dr sharda', type: 'doctor' };

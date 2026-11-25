@@ -122,9 +122,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
   const register = useCallback(
     async (input: { name: string; email?: string; phone?: string; password?: string }) => {
       const result = await api.auth.register(input);
-      return completeSession(result);
+      // Registration creates the account only. Users explicitly sign in after
+      // signup so a registration response never creates an authenticated app session.
+      return result.user;
     },
-    [completeSession],
+    [],
   );
 
   const logout = useCallback(async () => {

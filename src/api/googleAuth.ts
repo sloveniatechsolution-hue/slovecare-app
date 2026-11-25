@@ -54,7 +54,7 @@ export class GoogleSignInCancelledError extends Error {
 export async function signInWithGoogle(): Promise<string> {
   if (!isConfigured()) {
     throw new Error(
-      'Google login abhi configured nahi hai. src/api/googleAuth.ts me GOOGLE_WEB_CLIENT_ID daalein.',
+      'Google sign-in is not configured. Add GOOGLE_WEB_CLIENT_ID in src/api/googleAuth.ts.',
     );
   }
 
@@ -67,7 +67,7 @@ export async function signInWithGoogle(): Promise<string> {
     throw new GoogleSignInCancelledError();
   }
   if (response.type !== 'success' || !response.data?.idToken) {
-    throw new Error('Google sign-in se ID token nahi mila. GOOGLE_WEB_CLIENT_ID check karein.');
+    throw new Error('Google sign-in did not return an ID token. Check GOOGLE_WEB_CLIENT_ID.');
   }
 
   return response.data.idToken;
@@ -85,12 +85,11 @@ export function describeGoogleError(error: unknown): string {
     lower.includes('10:')
   ) {
     return (
-      'Google sign-in setup adhoora hai: Google Cloud Console me `com.slovecare` package ' +
-      '+ SHA1 wala Android OAuth client aur Web client ID add karein.'
+      'Google sign-in setup is incomplete. In Google Cloud Console, add an Android OAuth client for package `com.slovecare` with its SHA-1 fingerprint, and add the Web client ID.'
     );
   }
   if (lower.includes('play services') || lower.includes('play-services')) {
-    return 'Is device par Google Play Services update karein, phir dobara try karein.';
+    return 'Update Google Play Services on this device, then try again.';
   }
   return raw || 'Google sign-in failed. Please try again.';
 }

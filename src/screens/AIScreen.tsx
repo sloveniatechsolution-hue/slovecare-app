@@ -51,7 +51,7 @@ interface Message {
 const GREETING: Message = {
   role: 'assistant',
   content:
-    'Namaste! Main **Slota** hoon 🐱 — symptoms, doctors, lab tests ya home visit, sab poochiye.',
+    'Hello! I’m **Slota** 🐱 — ask me about symptoms, doctors, lab tests, or home visits.',
 };
 
 interface Suggestion {
@@ -183,7 +183,7 @@ function TypingBubble(): React.JSX.Element {
             ]}
           />
         ))}
-        <Text style={[typography.caption, styles.typingLabel]}>Slota soch rahi hai…</Text>
+        <Text style={[typography.caption, styles.typingLabel]}>Slota is thinking…</Text>
       </View>
     </View>
   );
@@ -229,9 +229,9 @@ function WelcomeCard(): React.JSX.Element {
       <View style={styles.welcomeBadge}>
         <CatIcon size={28} />
       </View>
-      <Text style={[typography.h4, styles.welcomeTitle]}>Namaste, main Slota hoon</Text>
+      <Text style={[typography.h4, styles.welcomeTitle]}>Hello, I’m Slota</Text>
       <Text style={[typography.caption, styles.welcomeLead]}>
-        Aapki 24x7 health assistant — jo poochna ho, seedha poochiye.
+        Your 24/7 health assistant — ask me anything.
       </Text>
       <View style={styles.capGrid}>
         {CAPABILITIES.map(cap => (
@@ -433,7 +433,7 @@ export default function AIScreen(): React.JSX.Element {
           <View style={styles.statusRow}>
             <Animated.View style={[styles.statusDot, { opacity: statusPulse }]} />
             <Text style={styles.statusText} numberOfLines={1}>
-              {voice.speaking ? 'Bol rahi hoon…' : 'Online • Health assistant'}
+              {voice.speaking ? 'Speaking…' : 'Online • Health assistant'}
             </Text>
           </View>
         </View>

@@ -178,7 +178,7 @@ const confidenceTone = (confidence: MedicineConfidence): 'success' | 'warning' |
 export default function PrescriptionReaderScreen({ navigation }: Props): React.JSX.Element {
   useThemePreference();
   const insets = useSafeAreaInsets();
-  const { user, isLoggedIn } = useAuth();
+  const { isLoggedIn } = useAuth();
   const { canAnalyze, consumeRead, applyServerQuota } = usePrescriptionCredits();
 
   const [image, setImage] = useState<SelectedImage | null>(null);

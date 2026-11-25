@@ -25,7 +25,7 @@ const LOCALE = 'en-IN';
 const MIC_DIALOG = {
   title: 'Microphone permission',
   message:
-    'Slota AI se awaaz me poochne ke liye microphone chahiye — isse aapki baat text me badli jaati hai.',
+    'Slota AI needs microphone access to listen to your question and convert your speech to text.',
   buttonPositive: 'Allow',
   buttonNegative: 'Deny',
 };
@@ -158,7 +158,7 @@ export function useVoiceChat(handlers: VoiceHandlers): VoiceChat {
           MIC_DIALOG,
         );
         if (granted !== PermissionsAndroid.RESULTS.GRANTED) {
-          setError('Microphone permission chahiye — Settings me jaake allow karein.');
+          setError('Microphone access is required. Allow it in Settings to use voice input.');
           return;
         }
       }

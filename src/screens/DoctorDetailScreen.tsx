@@ -651,7 +651,7 @@ export default function DoctorDetailScreen({ navigation, route }: Props): React.
                 <View style={styles.pendingWrap}>
                   <Icon name="clock" size={13} color={colors.warning} />
                   <Text style={styles.pendingText}>
-                    Approval pending — provider accept karega tabhi ye profile par dikhega.
+                    Approval pending — this review will appear on the provider’s profile once accepted.
                   </Text>
                 </View>
               ) : null}
@@ -704,8 +704,8 @@ export default function DoctorDetailScreen({ navigation, route }: Props): React.
           {/* Patient ko batao ki review bhi hota hai — Appointments se bhi. */}
           <Text style={[typography.caption, styles.reviewHint]}>
             {reviewAccess?.myReview
-              ? 'Aapka review is provider ke paas approval ke liye hai.'
-              : 'Visit complete hone ke baad Appointments → Completed se bhi review de sakte hain.'}
+              ? 'Your review is awaiting approval from this provider.'
+              : 'After your visit, you can also leave a review from Appointments → Completed.'}
           </Text>
         </View>
       </ScrollView>

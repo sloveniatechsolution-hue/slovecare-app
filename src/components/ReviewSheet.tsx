@@ -61,11 +61,11 @@ export default function ReviewSheet({
       return;
     }
     if (!starRating) {
-      Alert.alert('Rating choose karein', 'Please select 1 to 5 stars.');
+      Alert.alert('Choose a rating', 'Please select 1 to 5 stars.');
       return;
     }
     if (!reviewComment.trim()) {
-      Alert.alert('Comment zaroori hai', 'Apna experience chhota sa likhein.');
+      Alert.alert('Comment required', 'Please briefly describe your experience.');
       return;
     }
     try {
@@ -81,10 +81,10 @@ export default function ReviewSheet({
       onClose();
       Alert.alert(
         'Review submitted!',
-        'Aapka review provider ke paas approval ke liye gaya hai. Wo accept karte hi is profile par public ho jayega.',
+        'Your review was sent to the provider for approval. It will appear on their profile once accepted.',
       );
     } catch (e) {
-      Alert.alert('Nahi bheja ja saka', (e as Error).message || 'Review submit fail hua. Try again.');
+      Alert.alert('Could not submit review', (e as Error).message || 'Please try again.');
     } finally {
       setSubmittingReview(false);
     }
@@ -98,7 +98,7 @@ export default function ReviewSheet({
           <View style={styles.sheetHandle} />
           <Text style={styles.sheetTitle}>Rate {vendorName || 'provider'}</Text>
           <Text style={[typography.caption, { marginBottom: spacing.md }]}>
-            Aapka review approval ke liye provider ko jayega — accept hone par hi profile par dikhega.
+            Your review will be sent to the provider for approval and will appear on their profile once accepted.
           </Text>
 
           {/* Interactive stars */}

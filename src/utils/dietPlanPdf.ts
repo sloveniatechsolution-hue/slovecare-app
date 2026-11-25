@@ -18,9 +18,10 @@
  * Nutrition values estimates hain — disclaimer PDF me bhi hai.
  */
 
-import { Platform } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import type { DietMeal, DietPlan } from '../api/api';
 import type { PDFResult, PDFOptions } from 'react-native-html-to-pdf';
+import { FileSaver } from '../native/FileSaver';
 
 /* -------------------------------------------------------------------------- */
 /*  Small helpers                                                              */
@@ -390,10 +391,10 @@ const REBUILD_HINT =
   'PDF export needs a fresh app build. Please rebuild the app once (react-native-html-to-pdf and react-native-share were added) and try again.';
 
 /**
- * Plan → PDF file → system share sheet (WhatsApp / Drive / Files / Print…).
+ * Plan → PDF file → Downloads/SloveCare, with the system share sheet available.
  *
- * - `directory` pass nahi hota → Android me app cache dir, iOS me temp dir —
- *   dono jagah se react-native-share file:// URL aasani se share karta hai.
+ * - Android par public Downloads/SloveCare me save hota hai.
+ * - Other platforms retain the system share sheet fallback.
  * - User share sheet cancel kare to koi error nahi (failOnCancel: false).
  */
 export async function exportDietPlanPdf(
@@ -424,6 +425,41 @@ export async function exportDietPlanPdf(
     throw new Error('The PDF could not be created. Please try again.');
   }
 
+  const fileName = `SloveCare-Diet-Plan-${plan.weekStart}.pdf`;
+  const filePath = result.filePath.startsWith('file://') ? result.filePath : `file://${result.filePath}`;
+
+  if (FileSaver.isAvailable) {
+    const location = await FileSaver.saveToDownloads(filePath, fileName);
+    let Share: { open: (options: Record<string, unknown>) => Promise<unknown> } | undefined;
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const mod = require('react-native-share');
+      Share = mod?.default ?? mod;
+    } catch {
+      Share = undefined;
+    }
+    const actions: Array<{ text: string; style?: 'cancel'; onPress?: () => void }> = [
+      { text: 'Done', style: 'cancel' },
+    ];
+    if (Share?.open) {
+      // The Android chooser exposes installed actions such as Share, Print and Open.
+      actions.push({
+        text: 'Open / Share / Print',
+        onPress: () => {
+          Share?.open({
+            url: filePath,
+            type: 'application/pdf',
+            title: 'SloveCare Weekly Diet Plan',
+            subject: `SloveCare Diet Plan (${range})`,
+            failOnCancel: false,
+          }).catch(() => {});
+        },
+      });
+    }
+    Alert.alert('Diet plan saved', `Saved to ${location}.`, actions);
+    return;
+  }
+
   let Share: { open: (options: Record<string, unknown>) => Promise<unknown> } | undefined;
   try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -435,8 +471,6 @@ export async function exportDietPlanPdf(
   if (!Share?.open) {
     throw new Error(REBUILD_HINT);
   }
-
-  const filePath = result.filePath.startsWith('file://') ? result.filePath : `file://${result.filePath}`;
 
   await Share.open({
     url: filePath,

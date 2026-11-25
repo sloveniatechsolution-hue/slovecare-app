@@ -77,10 +77,10 @@ export function PrescriptionPaywallModal({
 
   /* Free quota khatam hai ya paid pack — copy ke hisaab se alag message. */
   const freeDone = credits.freeUsed >= credits.freeTotal && credits.freeTotal > 0;
-  const title = freeDone ? 'Free reads khatam ho gaye' : 'Reads khatam ho gaye';
+  const title = freeDone ? 'Free reads used' : 'No reads remaining';
   const subtitle = freeDone
-    ? `Aapke ${FREE_READS_TOTAL} free prescription reads use ho chuke hain.`
-    : 'Abhi koi prescription read nahi bacha — ek pack lein aur aage badhein.';
+    ? `You have used all ${FREE_READS_TOTAL} free prescription reads.`
+    : 'You have no prescription reads remaining. Get a pack to continue.';
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -209,7 +209,7 @@ export function PrescriptionPaywallModal({
               </Pressable>
             ) : null}
             <Text style={[typography.caption, { textAlign: 'center', marginTop: 4 }]}>
-              Credits kabhi expire nahi hote · Jab chahiye tab top up karo
+              Credits never expire · Top up whenever you need more
             </Text>
             {!serverBacked ? (
               <Text style={[typography.caption, { textAlign: 'center', marginTop: 6, color: colors.warningText }]}>

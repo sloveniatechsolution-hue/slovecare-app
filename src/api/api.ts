@@ -46,7 +46,13 @@ import {
  *     (ya pehle fail hone par turant) parallel chalu → dead host hone par bhi
  *     app 1–3s me load ho jaata hai.
  */
+/**
+ * LOCAL DEV: Phone se localhost:5005 par chalte backend ko hit karne ke liye
+ * `adb reverse tcp:5005 tcp:5005` chalao (USB connected phone ke liye).
+ * Production par wapas jaane ke liye neeche wale hosts uncomment karein.
+ */
 export const API_HOSTS = [
+  'http://localhost:5005',
   'https://slovecarebackend.slovecare.in',
   'https://api.slovecare.in',
   'https://sloveniajanseva-backend.vercel.app',
@@ -1158,10 +1164,14 @@ async function attemptHost<T>(
     });
   } catch (error) {
     const timedOut = (error as Error)?.name === 'AbortError';
-    console.warn(
-      `[api] ${host} unreachable (${(error as Error)?.name}):`,
-      (error as Error)?.message,
-    );
+    // A successful hedged request aborts its slower siblings intentionally.
+    // Don't report those cancellations as a host outage.
+    if (!outerSignal?.aborted) {
+      console.warn(
+        `[api] ${host} unreachable (${(error as Error)?.name}):`,
+        (error as Error)?.message,
+      );
+    }
     return { ok: false, kind: 'network', error: error as Error, timedOut, host };
   } finally {
     clearTimeout(timer);

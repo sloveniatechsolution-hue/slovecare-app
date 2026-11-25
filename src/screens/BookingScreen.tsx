@@ -25,7 +25,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppHeader from '../components/AppHeader';
 import Icon, { IconName } from '../components/Icon';
-import { staffLabel, visitFee, photoUrl, initialsOf } from '../components/DoctorCard';
+import { staffLabel, visitFee, photoUrl } from '../components/DoctorCard';
 import RazorpayCheckout from '../components/RazorpayCheckout';
 import BookingSuccessModal, { BookingSuccessInfo } from '../components/BookingSuccessModal';
 import { AppButton, Badge, Card, ErrorState, Loader, Screen, SectionHeader, TextField } from '../components/UI';

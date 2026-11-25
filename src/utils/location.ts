@@ -171,7 +171,7 @@ export function reverseGeocode(lat: number, lng: number): Promise<string | null>
 export function locationHelpAlert(): void {
   Alert.alert(
     'Location permission needed',
-    'Location allow nahi hai (ya GPS off hai), isliye distance filter aur "nearest first" kaam nahi kar payega. Settings me SloveCare ke liye location allow karein.',
+    'Location access is disabled or GPS is off, so distance sorting may not work. Allow location access for SloveCare in Settings.',
     [
       { text: 'Not now', style: 'cancel' },
       {
