@@ -63,18 +63,8 @@ react {
 def enableProguardInReleaseBuilds = false
 
 /**
- * Release signing — android/keystore.properties (gitignored) se credentials aate hain.
- * File na mile to release build debug keystore se sign hota hai (sirf testing ke liye).
- *
- * ⚠️ Pehle sirf `keystore.properties` ki existence check hoti thi. Usse yeh hota
- * tha ki properties file hone par bhi agar usme likha `.jks` missing ho (fresh
- * clone / dusre machine / key na mile), poora release build
- * "Keystore file not found" par FAIL ho jaata tha — aur build.gradle ke
- * comment ke mutabiq debug-keystore fallback kabhi trigger nahi hota tha.
- * Isi wajah se kuch machines par purana/stale APK test hota raha.
- *
- * Ab fallback tab bhi chalta hai jab properties file ho par uska `.jks`
- * maujood na ho.
+ * Release builds must use a private upload keystore. Never sign a release
+ * with the public Android debug key: Play Store upgrades would not work.
  */
 def keystorePropertiesFile = rootProject.file('keystore.properties')
 def keystoreProperties = new Properties()
@@ -82,9 +72,12 @@ if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
 }
 def releaseStoreFile = keystoreProperties['storeFile'] ? file(keystoreProperties['storeFile']) : null
-def hasReleaseKeystore = releaseStoreFile != null && releaseStoreFile.exists()
-if (keystorePropertiesFile.exists() && !hasReleaseKeystore) {
-    logger.lifecycle("[slovecare] Release keystore nahi mila (${releaseStoreFile}) — debug keystore se sign hoga.")
+def hasReleaseSigning = releaseStoreFile != null && releaseStoreFile.exists() &&
+        keystoreProperties['storePassword'] && keystoreProperties['keyAlias'] && keystoreProperties['keyPassword']
+def requestedTasks = gradle.startParameter.taskNames.collect { it.toLowerCase() }
+def requestsReleaseBuild = requestedTasks.any { it.contains('release') || it in ['build', 'assemble', 'bundle'] }
+if (requestsReleaseBuild && !hasReleaseSigning) {
+    throw new GradleException('Release signing is not configured. Add a valid android/keystore.properties and private keystore before building a release.')
 }
 
 /**
@@ -138,7 +131,7 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
-        if (hasReleaseKeystore) {
+        if (hasReleaseSigning) {
             release {
                 storeFile releaseStoreFile
                 storePassword keystoreProperties['storePassword']
@@ -152,9 +145,9 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            // Signed with android/keystore.properties (fallback: debug keystore).
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }

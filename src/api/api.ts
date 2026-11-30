@@ -11,6 +11,7 @@
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 import type {
   ChatSessionInfo,
   ConsultationMessage,
@@ -46,17 +47,23 @@ import {
  *     (ya pehle fail hone par turant) parallel chalu → dead host hone par bhi
  *     app 1–3s me load ho jaata hai.
  */
-/**
- * LOCAL DEV: Phone se localhost:5005 par chalte backend ko hit karne ke liye
- * `adb reverse tcp:5005 tcp:5005` chalao (USB connected phone ke liye).
- * Production par wapas jaane ke liye neeche wale hosts uncomment karein.
- */
-export const API_HOSTS = [
-  'http://localhost:5005',
+const PRODUCTION_API_HOSTS = [
   'https://slovecarebackend.slovecare.in',
   'https://api.slovecare.in',
   'https://sloveniajanseva-backend.vercel.app',
 ] as const;
+
+/**
+ * Local API endpoints for development (Android emulator: 10.0.2.2, localhost).
+ */
+const LOCAL_API_HOSTS = [
+  Platform.OS === 'android' ? 'http://10.0.2.2:5005' : 'http://localhost:5005',
+];
+
+/** Live backend is primary; fallback to local/mirrors if unreachable. */
+export const API_HOSTS = __DEV__
+  ? ['https://slovecarebackend.slovecare.in', ...LOCAL_API_HOSTS, 'https://api.slovecare.in', 'https://sloveniajanseva-backend.vercel.app']
+  : PRODUCTION_API_HOSTS;
 
 /** Duplicates hata kar host list — failover me same host dobara try na ho. */
 function hostList(): string[] {
