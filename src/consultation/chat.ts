@@ -13,6 +13,7 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import api, { ApiError } from '../api/api';
+import environment from '../config/environment';
 import consultSocket from './socket';
 import type {
   CallRole,
@@ -28,7 +29,7 @@ const TYPING_THROTTLE_MS = 2500;
 const CACHE_LIMIT = 200;
 
 function cacheKey(bookingId: string): string {
-  return `slovecare_chat_cache_${bookingId}`;
+  return `${environment.storage.chatCachePrefix}${bookingId}`;
 }
 
 function uuid(): string {

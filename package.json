@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "android": "react-native run-android --port 8083",
+    "adb:reverse": "adb reverse tcp:5005 tcp:5005",
     "ios": "react-native run-ios --port 8083",
     "lint": "eslint .",
     "start": "react-native start --port 8083",

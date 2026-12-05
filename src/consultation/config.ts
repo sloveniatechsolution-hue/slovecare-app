@@ -19,18 +19,17 @@
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { API_HOSTS } from '../api/api';
+import environment from '../config/environment';
 import type { ConsultationRtcConfig, RtcIceServer } from './types';
 
 /**
  * Realtime server ke extra URLs (backend API ke alag host par ho to).
- * Example: ['wss://realtime.slovecare.in'] ya dev me ['ws://10.0.2.2:4000'].
- * Empty rehne par API_HOSTS ke origins use hote hain (same domain, /socket.io).
+ * Loaded from centralized environment config (`src/config/environment.ts`).
  */
 export const SOCKET_URL_OVERRIDES: string[] = [];
 
 /** Socket.IO default path — backend isi path par mount kare. */
-export const SOCKET_PATH = '/socket.io';
+export const SOCKET_PATH = environment.socketPath;
 
 /** Default public STUN — rtc-config fail hone par fallback (TURN nahi hai). */
 export const DEFAULT_STUN_URLS: string[] = [
@@ -40,14 +39,13 @@ export const DEFAULT_STUN_URLS: string[] = [
 
 /** rtc-config ki cache — 6 ghante (TURN credentials usually 12-24h se chhote hote hain). */
 const RTC_CONFIG_TTL_MS = 6 * 60 * 60 * 1000;
-const RTC_CONFIG_CACHE_KEY = 'slovecare_rtc_config_v1';
+const RTC_CONFIG_CACHE_KEY = environment.storage.rtcConfigCacheKey;
 
 let rtcConfigCache: { config: ConsultationRtcConfig; fetchedAt: number } | null = null;
 
-/** Socket URL candidates — pehle overrides, phir API hosts (failover order). */
+/** Socket URL candidates — pehle overrides, phir centralized environment wsUrls. */
 export function socketUrlCandidates(): string[] {
-  const fromApi = API_HOSTS.map(host => host.replace(/\/$/, ''));
-  return [...SOCKET_URL_OVERRIDES, ...fromApi];
+  return Array.from(new Set([...SOCKET_URL_OVERRIDES, ...environment.wsUrls]));
 }
 
 /**

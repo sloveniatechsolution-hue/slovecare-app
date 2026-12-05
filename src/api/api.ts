@@ -11,7 +11,7 @@
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Platform } from 'react-native';
+import environment from '../config/environment';
 import type {
   ChatSessionInfo,
   ConsultationMessage,
@@ -47,23 +47,8 @@ import {
  *     (ya pehle fail hone par turant) parallel chalu → dead host hone par bhi
  *     app 1–3s me load ho jaata hai.
  */
-const PRODUCTION_API_HOSTS = [
-  'https://slovecarebackend.slovecare.in',
-  'https://api.slovecare.in',
-  'https://sloveniajanseva-backend.vercel.app',
-] as const;
-
-/**
- * Local API endpoints for development (Android emulator: 10.0.2.2, localhost).
- */
-const LOCAL_API_HOSTS = [
-  Platform.OS === 'android' ? 'http://10.0.2.2:5005' : 'http://localhost:5005',
-];
-
-/** Live backend is primary; fallback to local/mirrors if unreachable. */
-export const API_HOSTS = __DEV__
-  ? ['https://slovecarebackend.slovecare.in', ...LOCAL_API_HOSTS, 'https://api.slovecare.in', 'https://sloveniajanseva-backend.vercel.app']
-  : PRODUCTION_API_HOSTS;
+/** Hosts loaded from centralized environment config (`src/config/environment.ts`). */
+export const API_HOSTS: readonly string[] = environment.apiHosts;
 
 /** Duplicates hata kar host list — failover me same host dobara try na ho. */
 function hostList(): string[] {
@@ -79,10 +64,10 @@ export function apiOrigin(): string {
 }
 
 /** API base URL (primary host) — sirf wahi jagah use karein jahan static const chahiye. */
-export const BASE_URL = `${API_HOSTS[0]}/api/v1`;
+export const BASE_URL = environment.apiBaseUrl;
 
 /** Health check endpoint (BASE_URL ke bahar). */
-export const HEALTH_URL = `${API_HOSTS[0]}/api/health`;
+export const HEALTH_URL = environment.healthUrl;
 
 /** Slota AI chat path — POST { messages } → { reply } (plain JSON, envelope nahi). */
 const AI_CHAT_PATH = '/api/v1/ai/chat';
@@ -120,7 +105,7 @@ const REQUEST_TOTAL_BUDGET_MS = 30000;
  */
 const HOST_HEDGE_DELAY_MS = 1500;
 
-const TOKEN_STORAGE_KEY = 'slovecare_user_token';
+const TOKEN_STORAGE_KEY = environment.storage.tokenKey;
 
 /* -------------------------------------------------------------------------- */
 /*  2. TYPES (Backend response shapes)                                         */
@@ -1174,7 +1159,7 @@ async function attemptHost<T>(
     // A successful hedged request aborts its slower siblings intentionally.
     // Don't report those cancellations as a host outage.
     if (!outerSignal?.aborted) {
-      console.warn(
+      console.log(
         `[api] ${host} unreachable (${(error as Error)?.name}):`,
         (error as Error)?.message,
       );
@@ -1991,6 +1976,7 @@ export const api = {
     /** POST /api/v1/upload/image — image picker result ko multipart me bheje. */
     image(file: { uri: string; name?: string; type?: string }) {
       const form = new FormData();
+      form.append('folder', environment.cloudinary.avatarsFolder);
       form.append('image', {
         uri: file.uri,
         name: file.name ?? 'image.jpg',

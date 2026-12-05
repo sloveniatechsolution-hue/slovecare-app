@@ -13,6 +13,7 @@
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import environment from '../src/config/environment';
 
 const TOKEN = 'test.jwt.token';
 
@@ -43,7 +44,7 @@ describe('bookings reads — Bearer token', () => {
   beforeEach(async () => {
     calls.length = 0;
     mockFetch.mockClear();
-    await AsyncStorage.setItem('slovecare_user_token', TOKEN);
+    await AsyncStorage.setItem(environment.storage.tokenKey, TOKEN);
   });
 
   it('list() Authorization header ke saath GET /bookings karta hai', async () => {
