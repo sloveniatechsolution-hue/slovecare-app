@@ -687,6 +687,23 @@ export interface Booking {
    */
   time?: string;
   amount: number;
+  /** 3% platform service fee (server-calculated, booking par stored). */
+  serviceFee?: number;
+  /** Final payable = amount + serviceFee (server-calculated). */
+  totalAmount?: number;
+  /** Booking creation timestamp (MongoDB createdAt). */
+  createdAt?: string;
+  /** Payment entity — Razorpay transaction details. */
+  payment?: {
+    orderId?: string;
+    paymentId?: string;
+    method?: string;
+    amount?: number;
+    currency?: string;
+    verifiedAt?: string;
+    verifiedBy?: string;
+    state?: string;
+  };
   status: BookingStatus;
   paymentStatus?: string;
   notes?: string;

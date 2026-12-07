@@ -410,7 +410,7 @@ export default function BookingScreen({ navigation, route }: Props): React.JSX.E
    * Booking confirm — native Alert ki jagah premium "booking pass" card.
    * `bookingId` payment-verify wale path se aata hai (free booking par undefined).
    */
-  const bookingConfirmed = (bookingId?: string) => {
+  const bookingConfirmed = (bookingId?: string, paidOnline = false) => {
     const providerName = isDoctorMode
       ? vendor
         ? `${vendor.name} • ${staffLabel(vendor)}`
@@ -439,10 +439,17 @@ export default function BookingScreen({ navigation, route }: Props): React.JSX.E
       date: selectedDay,
       timeSlot: selectedSlot ?? '',
       amount,
+      serviceFee: amount > 0 ? Math.round(amount * 3 * 100) / 10000 : 0,
+      totalAmount: amount > 0 ? Math.round((amount + amount * 0.03) * 100) / 100 : amount,
+      paidOnline,
       bookingId,
-      message: isLabMode
-        ? 'Your payment was received and your home sample collection is scheduled. Track it under Appointments.'
-        : 'Your payment was received and your appointment is confirmed. You can track it under Appointments.',
+      message: paidOnline
+        ? isLabMode
+          ? 'Your payment was received and your home sample collection is scheduled. Track it under Appointments.'
+          : 'Your payment was received and your appointment is confirmed. You can track it under Appointments.'
+        : isLabMode
+          ? 'Your lab test booking is confirmed. Pay the total amount at the time of sample collection.'
+          : 'Your appointment is confirmed. Pay the total amount at the time of your visit.',
     });
   };
 
@@ -458,7 +465,7 @@ export default function BookingScreen({ navigation, route }: Props): React.JSX.E
       await api.payments.verify(signature);
       pendingVerifyRef.current = null;
       setCheckout(null);
-      bookingConfirmed(signature.bookingId);
+      bookingConfirmed(signature.bookingId, true);
     } catch (e) {
       const err = e as ApiError;
       // Razorpay par payment ho chuka — ab sirf confirm baaki hai.
@@ -487,7 +494,7 @@ export default function BookingScreen({ navigation, route }: Props): React.JSX.E
     try {
       await api.payments.verify(payload);
       pendingVerifyRef.current = null;
-      bookingConfirmed(payload.bookingId);
+      bookingConfirmed(payload.bookingId, true);
     } catch (e) {
       const err = e as ApiError;
       Alert.alert('Still not confirmed', err.message || 'We could not confirm your payment.', [
@@ -794,7 +801,7 @@ export default function BookingScreen({ navigation, route }: Props): React.JSX.E
             </View>
           </View>
 
-          {/* Price summary */}
+          {/* Price summary — transparent 3% fee breakdown */}
           <Card style={{ marginTop: spacing.lg }}>
             <View style={styles.priceRow}>
               <Text style={typography.small}>{isLabMode ? 'Test price' : 'Service fee'}</Text>
@@ -804,9 +811,19 @@ export default function BookingScreen({ navigation, route }: Props): React.JSX.E
               <Text style={typography.small}>Home collection / visit</Text>
               <Text style={[typography.smallMedium, { color: colors.success }]}>FREE</Text>
             </View>
+            {amount > 0 ? (
+              <View style={styles.priceRow}>
+                <Text style={typography.small}>Fees &amp; Taxes (3%)</Text>
+                <Text style={typography.smallMedium}>
+                  ₹{(Math.round(amount * 3 * 100) / 10000).toFixed(2)}
+                </Text>
+              </View>
+            ) : null}
             <View style={[styles.priceRow, { borderBottomWidth: 0, paddingTop: spacing.md }]}>
               <Text style={typography.h4}>Total</Text>
-              <Text style={typography.price}>₹{amount}</Text>
+              <Text style={typography.price}>
+                ₹{amount > 0 ? (Math.round((amount + amount * 0.03) * 100) / 100).toFixed(2) : amount}
+              </Text>
             </View>
           </Card>
         </ScrollView>
@@ -819,15 +836,22 @@ export default function BookingScreen({ navigation, route }: Props): React.JSX.E
                 ? `${viewDays.find(d => d.key === selectedDay)?.weekday ?? selectedDay} • ${selectedSlot}`
                 : 'No slot selected'}
             </Text>
-            <Text style={typography.price}>₹{amount}</Text>
+            <Text style={typography.price}>
+              ₹{amount > 0 ? (Math.round((amount + amount * 0.03) * 100) / 100).toFixed(2) : amount}
+            </Text>
+            {amount > 0 ? (
+              <Text style={[typography.caption, { fontSize: 10 }]}>
+                incl. 3% fees (₹{(Math.round(amount * 3 * 100) / 10000).toFixed(2)})
+              </Text>
+            ) : null}
           </View>
           <View style={{ flex: 2 }}>
             <AppButton
               label={
                 paymentMethod === 'pay_on_visit'
-                  ? `Confirm Booking (₹${amount})`
+                  ? `Confirm Booking (₹${amount > 0 ? (Math.round((amount + amount * 0.03) * 100) / 100).toFixed(2) : amount})`
                   : amount > 0
-                    ? `Pay ₹${amount} & Confirm`
+                    ? `Pay ₹${(Math.round((amount + amount * 0.03) * 100) / 100).toFixed(2)} & Confirm`
                     : isLabMode
                       ? 'Confirm Lab Test'
                       : isMedicineMode

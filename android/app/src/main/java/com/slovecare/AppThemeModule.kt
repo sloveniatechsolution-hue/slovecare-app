@@ -1,9 +1,10 @@
 package com.slovecare
 
 import android.app.Activity
+import android.graphics.Color
 import android.os.Build
-import android.view.View
-import android.view.WindowInsetsController
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
@@ -51,38 +52,20 @@ class AppThemeModule(reactContext: ReactApplicationContext) :
     const val NAME = "AppTheme"
 
     /** Activity window ke system-bar appearance ko app theme ke hisaab se set karta hai. */
-    @Suppress("DEPRECATION")
     fun applyTo(activity: Activity, isDark: Boolean) {
       val window = activity.window
       val decor = window.decorView
 
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-        val controller = window.insetsController
-        if (controller != null) {
-          val mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-            WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-          // Light theme -> dark icons; dark theme -> light icons.
-          controller.setSystemBarsAppearance(if (isDark) 0 else mask, mask)
-        }
-      } else {
-        var flags = decor.systemUiVisibility
-        flags = if (isDark) {
-          flags and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
-        } else {
-          flags or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-          flags = if (isDark) {
-            flags and View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR.inv()
-          } else {
-            flags or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-          }
-        }
-        decor.systemUiVisibility = flags
-      }
+      decor.setBackgroundColor(if (isDark) Color.parseColor("#070C14") else Color.WHITE)
 
-      // API 29+: transparent nav bar ka default translucent scrim hatao.
+      val controller = WindowCompat.getInsetsController(window, decor)
+      controller.isAppearanceLightStatusBars = !isDark
+      controller.isAppearanceLightNavigationBars = !isDark
+      controller.show(WindowInsetsCompat.Type.statusBars())
+
+      // API 29+: disable system contrast scrims so status bar stays pure white/dark.
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        window.isStatusBarContrastEnforced = false
         window.isNavigationBarContrastEnforced = false
       }
     }

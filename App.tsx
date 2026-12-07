@@ -4,34 +4,50 @@
  */
 
 
-import React from 'react';
-import { StatusBar } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import React, { useMemo } from 'react';
+import { StatusBar, StyleSheet, View } from 'react-native';
+import {
+  SafeAreaInsetsContext,
+  SafeAreaProvider,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import { AuthProvider } from './src/context/AuthContext';
 import { PrescriptionCreditsProvider } from './src/context/PrescriptionCreditsContext';
 import RootNavigator from './src/navigation/RootNavigator';
+import { colors } from './src/theme/theme';
 import { ThemeProvider, useThemePreference } from './src/theme/ThemeContext';
 
 function AppContent(): React.JSX.Element {
   const { dark } = useThemePreference();
+  const insets = useSafeAreaInsets();
+  const statusBarBg = dark ? colors.background : '#FFFFFF';
+  const innerInsets = useMemo(() => ({ ...insets, top: 0 }), [insets]);
+
   return (
-    <>
+    <View style={[styles.root, { backgroundColor: statusBarBg }]}>
       {/*
-        Status bar app ke theme ko follow karta hai. Background app ka hi
-        hai (edge-to-edge), sirf icon ka colour badalta hai.
+        Native Android system status bar stays visible and separate above all
+        screens: white background with dark icons in light mode, dark surface
+        with light icons in dark mode.
       */}
-      <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} />
-      {/*
-        ⚠️ Pehle yahan `key={themeKey}` tha — theme switch par poora navigator
-        remount ho jaata tha (user Splash par wapas chala jaata tha, video call
-        / chat / form state khatam ho jaati thi). Ab colour mapping EXACT hai,
-        is liye theme normal re-render se propagate hota hai aur navigation
-        state bachi rehti hai.
-      */}
-      <RootNavigator />
-    </>
+      <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} hidden={false} />
+      <View
+        testID="status-bar-safe-area"
+        style={{ height: insets.top, backgroundColor: statusBarBg }}
+      />
+      <View style={[styles.content, { backgroundColor: colors.background }]}>
+        <SafeAreaInsetsContext.Provider value={innerInsets}>
+          <RootNavigator />
+        </SafeAreaInsetsContext.Provider>
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  content: { flex: 1 },
+});
 
 function App(): React.JSX.Element {
   return (

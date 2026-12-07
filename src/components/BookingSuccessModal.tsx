@@ -51,6 +51,12 @@ export interface BookingSuccessInfo {
   durationMinutes?: number;
   /** Seedha rupees (0 = free booking). */
   amount: number;
+  /** 3% platform service fee. */
+  serviceFee?: number;
+  /** Final payable = amount + serviceFee. */
+  totalAmount?: number;
+  /** Online payment ho chuka hai (pay-on-visit par false). */
+  paidOnline?: boolean;
   bookingId?: string;
 }
 
@@ -271,18 +277,45 @@ export function BookingSuccessCard({
           ))}
         </View>
 
-        {/* Amount */}
-        <View style={styles.totalBox}>
-          <Text style={typography.small}>{paid ? 'Amount paid' : 'Amount'}</Text>
-          <View style={styles.totalRight}>
-            <Text style={[typography.price, { color: colors.success }]}>
-              {paid ? `₹${info.amount}` : 'FREE'}
-            </Text>
-            {paid ? (
-              <Text style={[typography.caption, { color: colors.textMuted }]}>via Razorpay</Text>
+        {/* Amount — 3% fee breakdown ke saath */}
+        {paid ? (
+          <View style={styles.totalBoxColumn}>
+            <View style={styles.billingRow}>
+              <Text style={typography.small}>Service Amount</Text>
+              <Text style={typography.smallMedium}>₹{info.amount.toFixed(2)}</Text>
+            </View>
+            <View style={styles.billingRow}>
+              <Text style={[typography.small, { color: colors.textMuted }]}>
+                Fees &amp; Taxes (3%)
+              </Text>
+              <Text style={typography.smallMedium}>
+                ₹{(info.serviceFee ?? Math.round(info.amount * 3 * 100) / 10000).toFixed(2)}
+              </Text>
+            </View>
+            <View style={styles.billingRow}>
+              <Text style={[typography.smallMedium, { fontWeight: '700' }]}>
+                {info.paidOnline ? 'Amount paid' : 'Total payable (on visit)'}
+              </Text>
+              <Text style={[typography.price, { color: info.paidOnline ? colors.success : colors.text }]}>
+                ₹
+                {(info.totalAmount ??
+                  Math.round((info.amount + info.amount * 0.03) * 100) / 100).toFixed(2)}
+              </Text>
+            </View>
+            {info.paidOnline ? (
+              <Text style={[typography.caption, { color: colors.textMuted, marginTop: 4 }]}>
+                via Razorpay
+              </Text>
             ) : null}
           </View>
-        </View>
+        ) : (
+          <View style={styles.totalBox}>
+            <Text style={typography.small}>Amount</Text>
+            <View style={styles.totalRight}>
+              <Text style={[typography.price, { color: colors.textMuted }]}>FREE</Text>
+            </View>
+          </View>
+        )}
 
         {info.bookingId ? (
           <View style={styles.idStrip}>
@@ -357,7 +390,7 @@ export default function BookingSuccessModal({
   }
 
   return (
-    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={onSecondary}>
+    <Modal visible transparent animationType="fade" onRequestClose={onSecondary}>
       <Animated.View style={[styles.backdrop, { opacity: backdropAnim }]}>
         <Pressable accessibilityLabel="Dismiss" style={StyleSheet.absoluteFill} onPress={onSecondary} />
         <BookingSuccessCard
@@ -521,6 +554,21 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
   },
   totalRight: { alignItems: 'flex-end' },
+  /* Billing breakdown (service + 3% fee + total) — column layout. */
+  totalBoxColumn: {
+    backgroundColor: colors.successLight,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  billingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 6,
+  },
   idStrip: {
     flexDirection: 'row',
     alignItems: 'center',

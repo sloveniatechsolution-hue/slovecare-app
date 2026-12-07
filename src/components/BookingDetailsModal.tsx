@@ -38,15 +38,24 @@ export interface BookingDetailsInfo {
   status: string;
   isDelayed?: boolean;
   delayMinutes?: number;
+  /** Date when the customer booked (created). */
+  bookingCreatedAt?: string;
+  /** Appointment / scheduled date. */
   date: string;
   time: string;
   patientName: string;
   amount: number;
+  /** 3% platform service fee. */
+  serviceFee?: number;
+  /** Final total (amount + serviceFee). */
+  totalAmount?: number;
   address?: string;
   /** Booking par prescription hai? (tab modal me "View Prescription" button) */
   hasPrescription?: boolean;
   /** Prescription ka diagnosis — detail row me dikhata hai. */
   prescriptionDiagnosis?: string;
+  paymentStatus?: string;
+  vendorName?: string;
 }
 
 export interface BookingDetailsCardProps {
@@ -115,14 +124,28 @@ export function BookingDetailsCard({
   const headerGradientId = `header-${gradientId}`;
 
   const rows = useMemo(() => {
-    const list: { icon: IconName; label: string; value: string }[] = [
-      { icon: 'calendar', label: 'Date', value: formatDate(info.date) },
-      { icon: 'clock', label: 'Time', value: info.time },
-    ];
+    const list: { icon: IconName; label: string; value: string }[] = [];
+    /* Booking banne ki tareekh — appointment se alag, saaf dikhna chahiye. */
+    if (info.bookingCreatedAt) {
+      list.push({
+        icon: 'file-text',
+        label: 'Booked On',
+        value: info.bookingCreatedAt,
+      });
+    }
+    list.push({ icon: 'calendar', label: 'Appointment Date', value: formatDate(info.date) });
+    list.push({ icon: 'clock', label: 'Time Slot', value: info.time });
     if (info.serviceTypeLabel) {
       list.push({ icon: 'briefcase', label: 'Type', value: info.serviceTypeLabel });
     }
     list.push({ icon: 'user', label: 'Patient', value: info.patientName });
+    if (info.providerName || info.vendorName) {
+      list.push({
+        icon: 'stethoscope',
+        label: 'Provider',
+        value: info.providerName || info.vendorName || '',
+      });
+    }
     if (info.address) {
       list.push({ icon: 'map-pin', label: 'Address', value: info.address });
     }
@@ -137,6 +160,11 @@ export function BookingDetailsCard({
   }, [info]);
 
   const paid = info.amount > 0;
+  /* 3% fee breakdown — backend ke stored values (fallback: local calc). */
+  const serviceFee =
+    info.serviceFee ?? (info.amount > 0 ? Math.round(info.amount * 3 * 100) / 10000 : 0);
+  const totalAmount =
+    info.totalAmount ?? (info.amount > 0 ? Math.round((info.amount + serviceFee) * 100) / 100 : 0);
 
   return (
     <Animated.View style={[styles.card, animatedStyle]}>
@@ -211,15 +239,43 @@ export function BookingDetailsCard({
           ))}
         </View>
 
-        {/* Amount */}
-        <View style={styles.totalBox}>
-          <Text style={typography.small}>Amount</Text>
-          <View style={styles.totalRight}>
-            <Text style={[typography.price, { color: paid ? colors.success : colors.textMuted }]}>
-              {paid ? `₹${info.amount}` : 'FREE'}
-            </Text>
+        {/* Billing breakdown — service amount + 3% fees & taxes */}
+        {paid ? (
+          <View style={styles.billingBox}>
+            <View style={styles.billingRow}>
+              <Text style={typography.small}>Service Amount</Text>
+              <Text style={typography.smallMedium}>₹{info.amount.toFixed(2)}</Text>
+            </View>
+            <View style={styles.billingRow}>
+              <Text style={[typography.small, { color: colors.textMuted }]}>
+                Fees &amp; Taxes (3%)
+              </Text>
+              <Text style={typography.smallMedium}>₹{serviceFee.toFixed(2)}</Text>
+            </View>
+            <View style={styles.billingTotal}>
+              <Text style={[typography.smallMedium, { fontWeight: '700' }]}>Total Paid</Text>
+              <Text style={[typography.price, { color: colors.success }]}>
+                ₹{totalAmount.toFixed(2)}
+              </Text>
+            </View>
+            {info.paymentStatus ? (
+              <View style={styles.billingRow}>
+                <Text style={typography.small}>Payment</Text>
+                <Badge
+                  label={info.paymentStatus.replace('_', ' ')}
+                  tone={info.paymentStatus === 'paid' ? 'success' : 'warning'}
+                />
+              </View>
+            ) : null}
           </View>
-        </View>
+        ) : (
+          <View style={styles.totalBox}>
+            <Text style={typography.small}>Amount</Text>
+            <View style={styles.totalRight}>
+              <Text style={[typography.price, { color: colors.textMuted }]}>FREE</Text>
+            </View>
+          </View>
+        )}
       </ScrollView>
 
       {/* ----------------------------- actions ----------------------------- */}
@@ -281,7 +337,7 @@ export default function BookingDetailsModal({
   }
 
   return (
-    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
+    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <Animated.View style={[styles.backdrop, { opacity: backdropAnim }]}>
         <Pressable accessibilityLabel="Dismiss" style={StyleSheet.absoluteFill} onPress={onClose} />
         <BookingDetailsCard
@@ -425,6 +481,31 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
   },
   totalRight: { alignItems: 'flex-end' },
+
+  /* Billing breakdown (service amount + 3% fee + total) */
+  billingBox: {
+    backgroundColor: colors.successLight,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  billingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 6,
+  },
+  billingTotal: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+    marginTop: 4,
+    paddingTop: 8,
+  },
 
   /* ------------------------------ actions ------------------------------ */
   footer: {

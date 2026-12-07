@@ -505,13 +505,32 @@ export default function AppointmentsScreen({ navigation }: { navigation: Nav }):
                 status: detailsBooking.status,
                 isDelayed: detailsBooking.isDelayed,
                 delayMinutes: detailsBooking.delayMinutes,
+                bookingCreatedAt: detailsBooking.createdAt
+                  ? new Date(detailsBooking.createdAt).toLocaleString('en-GB', {
+                      day: '2-digit',
+                      month: 'short',
+                      year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })
+                  : undefined,
                 date: detailsBooking.date,
                 time: bookingTime(detailsBooking),
                 patientName: detailsBooking.patientName,
                 amount: detailsBooking.amount,
+                serviceFee:
+                  typeof detailsBooking.serviceFee === 'number'
+                    ? detailsBooking.serviceFee
+                    : undefined,
+                totalAmount:
+                  typeof detailsBooking.totalAmount === 'number'
+                    ? detailsBooking.totalAmount
+                    : undefined,
                 address: detailsBooking.customer?.address,
                 hasPrescription: Boolean(detailsBooking.prescription),
                 prescriptionDiagnosis: detailsBooking.prescription?.diagnosis,
+                paymentStatus: detailsBooking.paymentStatus,
+                vendorName: detailsBooking.vendorName,
               }
             : null
         }

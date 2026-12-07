@@ -3,9 +3,7 @@
  *
  * 3 login options:
  *  1. Email / Mobile + Password  → /auth/user/login
- *  2. Mobile OTP (4 boxes)       → /auth/user/phone-send-otp + /phone-login
- *                                 (demo OTP "1234"; after Meta/SMS connect,
- *                                  real OTP flow will use same path)
+ *  2. Mobile number OTP login is temporarily disabled.
  *  3. Google (Sign In + Sign Up) → native Google sheet, ID token backend
  *                                  /auth/user/google verifies the token.
  *
@@ -282,7 +280,8 @@ export default function AuthScreen({ navigation }: Props): React.JSX.Element {
     }
   };
 
-  const isPhoneView = mode === 'login' && loginView === 'phone';
+  // Mobile number OTP login is temporarily disabled.
+  const isPhoneView = false;
   /* Auth wash ke stops bhi theme follow karte hain (dark = deep ink wash). */
   const wash = gradients.authWash;
 
@@ -505,15 +504,7 @@ export default function AuthScreen({ navigation }: Props): React.JSX.Element {
                 />
               )}
 
-              {mode === 'login' ? (
-                <Pressable onPress={toggleLoginView} style={styles.altLink} hitSlop={8}>
-                  <Text style={styles.altLinkText}>
-                    {loginView === 'phone'
-                      ? '← Sign in with email / password'
-                      : 'Login with Mobile OTP →'}
-                  </Text>
-                </Pressable>
-              ) : null}
+              {/* Mobile number OTP login is temporarily disabled. */}
             </Card>
 
             {/* Divider + Google (Sign In dono modes me chalta hai) */}

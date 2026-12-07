@@ -6,7 +6,7 @@
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Icon, { IconName } from '../components/Icon';
@@ -179,7 +179,6 @@ export default function VideoCallScreen({ navigation, route }: Props): React.JSX
   if (startError) {
     return (
       <View style={styles.container}>
-        <StatusBar barStyle="light-content" />
         <View style={[styles.center, { paddingBottom: insets.bottom }]}>
           <View style={styles.errorIcon}>
             <Icon name="alert-triangle" size={30} color={colors.danger} />
@@ -199,8 +198,6 @@ export default function VideoCallScreen({ navigation, route }: Props): React.JSX
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" />
-
       {/* Remote video — poori screen */}
       {remoteStream ? (
         <View style={StyleSheet.absoluteFill}>

@@ -319,6 +319,9 @@ export default function ConsultationBookScreen({ navigation, route }: Props): Re
       timeSlot: selectedSlot ?? '',
       durationMinutes,
       amount: fee,
+      serviceFee: fee > 0 ? Math.round(fee * 3 * 100) / 10000 : 0,
+      totalAmount: fee > 0 ? Math.round((fee + fee * 0.03) * 100) / 100 : fee,
+      paidOnline: true,
       bookingId,
       message:
         mode === 'video'
@@ -555,15 +558,27 @@ export default function ConsultationBookScreen({ navigation, route }: Props): Re
             </Card>
           </View>
 
-          {/* Price summary */}
+          {/* Price summary — 3% fee breakdown */}
           <Card style={{ marginTop: spacing.lg }}>
             <View style={styles.priceRow}>
               <Text style={typography.small}>{meta.title} ({durationMinutes} min)</Text>
               <Text style={typography.smallMedium}>{fee > 0 ? `₹${fee}` : 'FREE'}</Text>
             </View>
+            {fee > 0 ? (
+              <View style={styles.priceRow}>
+                <Text style={typography.small}>Fees &amp; Taxes (3%)</Text>
+                <Text style={typography.smallMedium}>
+                  ₹{(Math.round(fee * 3 * 100) / 10000).toFixed(2)}
+                </Text>
+              </View>
+            ) : null}
             <View style={[styles.priceRow, { borderBottomWidth: 0, paddingTop: spacing.md }]}>
               <Text style={typography.h4}>Total</Text>
-              <Text style={typography.price}>{fee > 0 ? `₹${fee}` : 'FREE'}</Text>
+              <Text style={typography.price}>
+                {fee > 0
+                  ? `₹${(Math.round((fee + fee * 0.03) * 100) / 100).toFixed(2)}`
+                  : 'FREE'}
+              </Text>
             </View>
           </Card>
         </ScrollView>
@@ -576,11 +591,18 @@ export default function ConsultationBookScreen({ navigation, route }: Props): Re
                 ? `${viewDays.find(d => d.key === selectedDay)?.weekday ?? selectedDay} • ${selectedSlot}`
                 : 'No slot selected'}
             </Text>
-            <Text style={typography.price}>{fee > 0 ? `₹${fee}` : 'Free'}</Text>
+            <Text style={typography.price}>
+              {fee > 0 ? `₹${(Math.round((fee + fee * 0.03) * 100) / 100).toFixed(2)}` : 'Free'}
+            </Text>
+            {fee > 0 ? (
+              <Text style={[typography.caption, { fontSize: 10 }]}>
+                incl. 3% fees (₹{(Math.round(fee * 3 * 100) / 10000).toFixed(2)})
+              </Text>
+            ) : null}
           </View>
           <View style={{ flex: 2 }}>
             <AppButton
-              label={fee > 0 ? `Pay ₹${fee} & Confirm` : 'Confirm Consultation'}
+              label={fee > 0 ? `Pay ₹${(Math.round((fee + fee * 0.03) * 100) / 100).toFixed(2)} & Confirm` : 'Confirm Consultation'}
               icon="check"
               size="lg"
               loading={submitting || verifying}

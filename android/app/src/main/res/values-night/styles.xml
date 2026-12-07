@@ -20,7 +20,8 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
-        <!-- API 29+ ka default translucent scrim hatata hai. -->
+        <!-- API 29+: disable default translucent scrims on status and navigation bars. -->
+        <item name="android:enforceStatusBarContrast">false</item>
         <item name="android:enforceNavigationBarContrast">false</item>
     </style>
 
