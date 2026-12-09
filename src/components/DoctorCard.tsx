@@ -5,7 +5,7 @@
 
 import React, { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { apiOrigin, Doctor } from '../api/api';
+import { apiOrigin, Doctor, DoctorPricing } from '../api/api';
 import Icon from './Icon';
 import { Badge } from './UI';
 import { colors, radius, shadow, spacing, typography } from '../theme/theme';
@@ -39,15 +39,47 @@ export function staffLabel(doctor: Doctor): string {
   }
 }
 
-/** Visit fee — vendor ki khud set ki pricing (top-level `pricing`) pehle. */
-export function visitFee(doctor: Doctor): number {
-  const pricing =
-    doctor.pricing ||
+function vendorDetailsPricing(doctor: Doctor): DoctorPricing | undefined {
+  return (
     doctor.doctorDetails?.pricing ||
     doctor.compounderDetails?.pricing ||
     doctor.nurseDetails?.pricing ||
     doctor.caretakerDetails?.pricing ||
-    {};
+    doctor.labDetails?.pricing
+  );
+}
+
+/**
+ * Merge vendor pricing preferring provider-entered details pricing
+ * (e.g. doctorDetails.pricing / caretakerDetails.pricing) over top-level defaults.
+ */
+export function resolveVendorPricing(doctor: Doctor): DoctorPricing {
+  const detailsPricing = vendorDetailsPricing(doctor) ?? {};
+  const merged: DoctorPricing = { ...(doctor.pricing ?? {}) };
+  for (const [key, value] of Object.entries(detailsPricing)) {
+    if (typeof value === 'number' && !Number.isNaN(value) && value >= 0) {
+      if (value > 0 || merged[key] == null) {
+        merged[key] = value;
+      }
+    }
+  }
+  return merged;
+}
+
+/** Visit fee — vendor ki khud set ki details pricing pehle, warna top-level fallback. */
+export function visitFee(doctor: Doctor): number {
+  const detailsPricing = vendorDetailsPricing(doctor);
+  const roleFee =
+    detailsPricing?.homeVisitFee ??
+    detailsPricing?.perVisit ??
+    detailsPricing?.baseVisitFee ??
+    detailsPricing?.clinicVisitFee ??
+    detailsPricing?.onlineConsultationFee ??
+    detailsPricing?.homeCollectionFee;
+  if (typeof roleFee === 'number' && roleFee > 0) {
+    return roleFee;
+  }
+  const pricing = resolveVendorPricing(doctor);
   return (
     pricing.homeVisitFee ??
     pricing.clinicVisitFee ??
@@ -56,6 +88,25 @@ export function visitFee(doctor: Doctor): number {
     pricing.onlineConsultationFee ??
     pricing.homeCollectionFee ??
     0
+  );
+}
+
+/** Consultation fee matching backend price priority (details pricing before top-level defaults). */
+export function consultationFee(vendor: Doctor, consultationType: string): number {
+  const detailsPricing = vendorDetailsPricing(vendor);
+  const pricing = resolveVendorPricing(vendor);
+  if (consultationType === 'Online Consultation') {
+    return detailsPricing?.onlineConsultationFee ?? pricing.onlineConsultationFee ?? visitFee(vendor);
+  }
+  if (consultationType === 'Clinic Visit') {
+    return detailsPricing?.clinicVisitFee ?? pricing.clinicVisitFee ?? visitFee(vendor);
+  }
+  return (
+    detailsPricing?.homeVisitFee ??
+    detailsPricing?.perVisit ??
+    detailsPricing?.baseVisitFee ??
+    pricing.homeVisitFee ??
+    visitFee(vendor)
   );
 }
 

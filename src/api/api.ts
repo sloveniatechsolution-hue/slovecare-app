@@ -11,7 +11,6 @@
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import environment from '../config/environment';
 import type {
   ChatSessionInfo,
   ConsultationMessage,
@@ -47,8 +46,11 @@ import {
  *     (ya pehle fail hone par turant) parallel chalu → dead host hone par bhi
  *     app 1–3s me load ho jaata hai.
  */
-/** Hosts loaded from centralized environment config (`src/config/environment.ts`). */
-export const API_HOSTS: readonly string[] = environment.apiHosts;
+export const API_HOSTS: readonly string[] = [
+  'https://slovecarebackend.slovecare.in',
+  'https://api.slovecare.in',
+  'https://sloveniajanseva-backend.vercel.app',
+];
 
 /** Duplicates hata kar host list — failover me same host dobara try na ho. */
 function hostList(): string[] {
@@ -64,10 +66,10 @@ export function apiOrigin(): string {
 }
 
 /** API base URL (primary host) — sirf wahi jagah use karein jahan static const chahiye. */
-export const BASE_URL = environment.apiBaseUrl;
+export const BASE_URL = `${API_HOSTS[0]}/api/v1`;
 
 /** Health check endpoint (BASE_URL ke bahar). */
-export const HEALTH_URL = environment.healthUrl;
+export const HEALTH_URL = `${API_HOSTS[0]}/api/health`;
 
 /** Slota AI chat path — POST { messages } → { reply } (plain JSON, envelope nahi). */
 const AI_CHAT_PATH = '/api/v1/ai/chat';
@@ -105,7 +107,7 @@ const REQUEST_TOTAL_BUDGET_MS = 30000;
  */
 const HOST_HEDGE_DELAY_MS = 1500;
 
-const TOKEN_STORAGE_KEY = environment.storage.tokenKey;
+const TOKEN_STORAGE_KEY = 'slovecare_user_token';
 
 /* -------------------------------------------------------------------------- */
 /*  2. TYPES (Backend response shapes)                                         */
@@ -1993,7 +1995,6 @@ export const api = {
     /** POST /api/v1/upload/image — image picker result ko multipart me bheje. */
     image(file: { uri: string; name?: string; type?: string }) {
       const form = new FormData();
-      form.append('folder', environment.cloudinary.avatarsFolder);
       form.append('image', {
         uri: file.uri,
         name: file.name ?? 'image.jpg',

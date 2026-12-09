@@ -23,7 +23,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppHeader from '../components/AppHeader';
 import Icon from '../components/Icon';
-import { staffLabel } from '../components/DoctorCard';
+import { resolveVendorPricing, staffLabel } from '../components/DoctorCard';
 import RazorpayCheckout from '../components/RazorpayCheckout';
 import BookingSuccessModal, { BookingSuccessInfo } from '../components/BookingSuccessModal';
 import { AppButton, Badge, Card, ErrorState, Loader, Screen, SectionHeader, TextField } from '../components/UI';
@@ -138,8 +138,8 @@ export default function ConsultationBookScreen({ navigation, route }: Props): Re
     load();
   }, [load]);
 
-  /* Doctor ki asli fee/duration — vendor panel (Pricing screen) se. */
-  const pricing = vendor?.pricing ?? vendor?.doctorDetails?.pricing ?? {};
+  /* Doctor ki asli fee/duration — details pricing first, top-level fallback. */
+  const pricing = vendor ? resolveVendorPricing(vendor) : {};
   const fee =
     mode === 'video'
       ? (pricing.videoConsultationFee ?? 0)

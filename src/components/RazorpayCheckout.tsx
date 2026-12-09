@@ -341,7 +341,7 @@ export default function RazorpayCheckout({
 
         <WebView
           key={webKey}
-          source={{ html }}
+          source={{ html, baseUrl: 'https://checkout.razorpay.com' }}
           /* `*` = har navigation hamare handleShouldStart se guzre (whitelist
              fail hone par RN khud Linking chalata hai, jahan intent:// tut jata hai). */
           originWhitelist={['*']}
@@ -349,6 +349,9 @@ export default function RazorpayCheckout({
           onError={handleWebViewError}
           javaScriptEnabled
           domStorageEnabled
+          thirdPartyCookiesEnabled
+          sharedCookiesEnabled
+          mixedContentMode="compatibility"
           setSupportMultipleWindows={false}
           allowsInlineMediaPlayback
           style={styles.webview}
