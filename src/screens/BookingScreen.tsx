@@ -25,7 +25,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppHeader from '../components/AppHeader';
 import Icon, { IconName } from '../components/Icon';
-import { staffLabel, visitFee, photoUrl } from '../components/DoctorCard';
+import { consultationFee, staffLabel, photoUrl } from '../components/DoctorCard';
 import RazorpayCheckout from '../components/RazorpayCheckout';
 import BookingSuccessModal, { BookingSuccessInfo } from '../components/BookingSuccessModal';
 import { AppButton, Badge, Card, ErrorState, Loader, Screen, SectionHeader, TextField } from '../components/UI';
@@ -37,6 +37,7 @@ import api, {
   PaymentSignature,
   Vendor,
   VendorAvailability,
+  LabTest,
 } from '../api/api';
 import { useAuth } from '../context/AuthContext';
 import { RootStackParamList } from '../navigation/types';
@@ -82,6 +83,9 @@ export default function BookingScreen({ navigation, route }: Props): React.JSX.E
 
   const [vendor, setVendor] = useState<Vendor | null>(null);
   const [availability, setAvailability] = useState<VendorAvailability | null>(null);
+  const [refreshedTest, setRefreshedTest] = useState<LabTest | null>(
+    params.mode === 'lab' ? params.test : null,
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -90,7 +94,7 @@ export default function BookingScreen({ navigation, route }: Props): React.JSX.E
   const [selectedDay, setSelectedDay] = useState('');
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<'pay_on_visit' | 'online'>('pay_on_visit');
+  const [paymentMethod, setPaymentMethod] = useState<'pay_on_visit' | 'online'>('online');
 
   /* Razorpay checkout + verify */
   const [checkout, setCheckout] = useState<Extract<PaymentOrderResult, { requiresPayment: true }> | null>(null);
@@ -139,15 +143,22 @@ export default function BookingScreen({ navigation, route }: Props): React.JSX.E
           ? (params.mode === 'lab' ? params.test.vendorId : undefined) || ''
           : '';
 
-      const [detail, avail] = await Promise.all([
+      const [detail, avail, freshLabTests] = await Promise.all([
         targetId ? api.vendors.byId(targetId) : Promise.resolve(null),
         targetId
           ? api.vendors.availability(targetId, 14).catch(() => null)
           : Promise.resolve(null),
+        isLabMode && targetId
+          ? api.labTests.list({ vendorId: targetId }).catch(() => [])
+          : Promise.resolve([]),
       ]);
 
       setVendor(detail);
       setAvailability(avail);
+      if (isLabMode && params.mode === 'lab') {
+        const latestTest = freshLabTests.find(t => t.id === params.test.id);
+        setRefreshedTest(latestTest ?? params.test);
+      }
       if (targetId && !avail) {
         setError('Could not load slots. Tap Retry below to try again.');
       }
@@ -219,38 +230,25 @@ export default function BookingScreen({ navigation, route }: Props): React.JSX.E
       return params.mode === 'medicine' ? params.total : 0;
     }
     if (isLabMode) {
-      const t = params.mode === 'lab' ? params.test : null;
+      const t = refreshedTest ?? (params.mode === 'lab' ? params.test : null);
       return t?.discountedPrice ?? t?.price ?? 0;
     }
     if (!vendor) {
       return 0;
     }
-    const pricing =
-      vendor.pricing ||
-      vendor.doctorDetails?.pricing ||
-      vendor.compounderDetails?.pricing ||
-      vendor.nurseDetails?.pricing ||
-      vendor.caretakerDetails?.pricing ||
-      {};
-    if (consultationType === 'Online Consultation') {
-      return pricing.onlineConsultationFee ?? visitFee(vendor);
-    }
-    if (consultationType === 'Clinic Visit') {
-      return pricing.clinicVisitFee ?? visitFee(vendor);
-    }
-    return pricing.homeVisitFee ?? visitFee(vendor);
-  }, [vendor, consultationType, params, isLabMode, isMedicineMode]);
+    return consultationFee(vendor, consultationType);
+  }, [vendor, consultationType, params, isLabMode, isMedicineMode, refreshedTest]);
 
   const serviceName = useMemo(() => {
     if (isLabMode) {
-      const t = params.mode === 'lab' ? params.test : null;
+      const t = refreshedTest ?? (params.mode === 'lab' ? params.test : null);
       return t?.name ?? 'Lab Test';
     }
     if (isMedicineMode) {
       return 'Medicine Order';
     }
     return vendor?.name ?? 'Consultation';
-  }, [isLabMode, isMedicineMode, vendor, params]);
+  }, [isLabMode, isMedicineMode, vendor, params, refreshedTest]);
 
   /* -------------------------------- submit --------------------------------- */
   const confirm = async () => {
@@ -747,6 +745,28 @@ export default function BookingScreen({ navigation, route }: Props): React.JSX.E
             <SectionHeader title="Payment method" subtitle="Choose how you would like to pay" />
             <View style={{ gap: spacing.sm }}>
               <Pressable
+                onPress={() => setPaymentMethod('online')}
+                style={[styles.optionRow, paymentMethod === 'online' && styles.optionActive]}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: paymentMethod === 'online' }}
+              >
+                <View style={styles.optionIcon}>
+                  <Icon
+                    name="credit-card"
+                    size={18}
+                    color={paymentMethod === 'online' ? colors.blue : colors.textMuted}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Text style={typography.smallMedium}>Online Payment</Text>
+                    <Badge label="UPI / Cards" tone="info" />
+                  </View>
+                  <Text style={typography.caption}>Pay securely via UPI, cards, or netbanking (Razorpay)</Text>
+                </View>
+              </Pressable>
+
+              <Pressable
                 onPress={() => setPaymentMethod('pay_on_visit')}
                 style={[styles.optionRow, paymentMethod === 'pay_on_visit' && styles.optionActive]}
                 accessibilityRole="radio"
@@ -764,31 +784,9 @@ export default function BookingScreen({ navigation, route }: Props): React.JSX.E
                     <Text style={typography.smallMedium}>
                       {consultationType === 'Clinic Visit' ? 'Pay at Clinic' : 'Pay on Visit (Cash / UPI)'}
                     </Text>
-                    <Badge label="Recommended" tone="success" />
+                    <Badge label="Flexible" tone="success" />
                   </View>
                   <Text style={typography.caption}>Pay in cash or UPI at the time of your appointment</Text>
-                </View>
-              </Pressable>
-
-              <Pressable
-                onPress={() => setPaymentMethod('online')}
-                style={[styles.optionRow, paymentMethod === 'online' && styles.optionActive]}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: paymentMethod === 'online' }}
-              >
-                <View style={styles.optionIcon}>
-                  <Icon
-                    name="credit-card"
-                    size={18}
-                    color={paymentMethod === 'online' ? colors.blue : colors.textMuted}
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Text style={typography.smallMedium}>Online Payment</Text>
-                    <Badge label="Temporarily Disabled" tone="warning" />
-                  </View>
-                  <Text style={typography.caption}>Razorpay gateway undergoing maintenance</Text>
                 </View>
               </Pressable>
             </View>

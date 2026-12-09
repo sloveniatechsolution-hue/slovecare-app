@@ -11,7 +11,7 @@ import AppHeader from '../components/AppHeader';
 import Icon, { IconName } from '../components/Icon';
 import ReviewGateModal, { ReviewGateKind } from '../components/ReviewGateModal';
 import ReviewSheet from '../components/ReviewSheet';
-import { DegreeVerifiedBadge, photoUrl, staffLabel, visitFee, VerificationBadge } from '../components/DoctorCard';
+import { DegreeVerifiedBadge, photoUrl, resolveVendorPricing, staffLabel, visitFee, VerificationBadge } from '../components/DoctorCard';
 import { AppButton, Badge, Card, ErrorState, Loader, Rating, Screen, SectionHeader } from '../components/UI';
 import api, { DoctorPricing, LabTest, Review, ReviewEligibility, Vendor, VendorStats } from '../api/api';
 import { useAuth } from '../context/AuthContext';
@@ -184,18 +184,10 @@ export default function DoctorDetailScreen({ navigation, route }: Props): React.
     doctor.caretakerDetails ||
     undefined;
   /**
-   * Vendor panel se set ki gayi asli pricing.
-   *
-   * Top-level `vendor.pricing` me sirf kuch common keys aati hain (aur
-   * unset keys 0 aa jaate hain) — asli daam nested `*Details.pricing` me hota
-   * hai (jaise compounder ka perHour). Dono merge karte hain, top-level ki
-   * priority.
+   * Vendor panel se set ki gayi asli pricing (`details.pricing` first,
+   * top-level `vendor.pricing` fallback for extra keys like video/chat).
    */
-  const pricing: DoctorPricing = {
-    ...(details?.pricing ?? {}),
-    ...(lab?.pricing ?? {}),
-    ...(doctor.pricing ?? {}),
-  };
+  const pricing: DoctorPricing = resolveVendorPricing(doctor);
   const fee = visitFee(doctor);
 
   /* Service toggles — koi service band ho to uska daam bhi nahi dikhna chahiye. */

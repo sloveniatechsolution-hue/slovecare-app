@@ -12,7 +12,6 @@
 
 import { io, Socket } from 'socket.io-client';
 import { getAuthToken } from '../api/api';
-import environment from '../config/environment';
 import { SOCKET_PATH, socketUrlCandidates } from './config';
 
 export type ConsultSocketStatus = 'idle' | 'connecting' | 'connected' | 'disconnected';
@@ -151,7 +150,7 @@ class ConsultSocket {
         auth: { token },
         /* Android Emulator / local dev me self-signed cert allowance nahi —
            production me wss:// hi use karein. */
-        rejectUnauthorized: environment.isLocal ? false : true,
+        rejectUnauthorized: __DEV__ ? false : true,
       } as Parameters<typeof io>[1]);
 
       let settled = false;
